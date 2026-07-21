@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brand Marketing Dashboard</title>
+    <!-- Chart.js Engine -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --primary: #0f172a;
+            --secondary: #64748b;
+            --accent: #2563eb;
+            --accent-light: #eff6ff;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+
+            /* Channel Colors */
+            --c-brand: #2563eb;
+            --c-generic: #3b82f6;
+            --c-meta: #06b6d4;
+            --c-display: #10b981;
+            --c-vod: #8b5cf6;
+            --c-youtube: #f59e0b;
+            --c-tv: #ec4899;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--primary); padding: 24px; }
+
+        /* Top Navigation Header */
+        header { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 16px 24px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
+        .logo-title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--primary); }
+        .logo-title i { color: var(--accent); font-size: 22px; }
+        .nav-tabs { display: flex; gap: 8px; }
+        .tab-btn { padding: 10px 20px; font-size: 14px; font-weight: 600; border: none; background: none; color: var(--secondary); border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .tab-btn.active { background: var(--accent); color: white; }
+
+        /* Page Layouts */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* Global Control Bars */
+        .filter-bar { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+        .filter-label { font-size: 14px; font-weight: 600; color: var(--secondary); }
+        select, input[type="month"] { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-weight: 600; color: var(--primary); background: #ffffff; cursor: pointer; }
+
+        /* KPI Cards Grid (Top Overview) */
+        .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+        .kpi-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+        .kpi-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--secondary); letter-spacing: 0.5px; margin-bottom: 8px; }
+        .kpi-value { font-size: 24px; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+        .kpi-badge { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+        .kpi-badge.up { color: var(--success); }
+        .kpi-badge.down { color: var(--danger); }
+
+        /* Visual Containers */
+        .dashboard-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+        .card-title { font-size: 18px; font-weight: 700; color: var(--primary); }
+        .chart-box-vertical { position: relative; height: 420px; width: 100%; }
+
+        /* Matrix Tables & Data Bars */
+        .matrix-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        .matrix-table th, .matrix-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .matrix-table th { background: #f1f5f9; font-weight: 700; color: var(--secondary); }
+        .matrix-table tr:hover { background: #f8fafc; }
+
+        .bar-container { background-color: #e2e8f0; border-radius: 4px; height: 12px; width: 100%; overflow: hidden; margin-top: 6px; }
+        .data-bar { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+
+        /* Page 2 Connectors Layout */
+        .connectors-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 24px; }
+        .btn-connector { background: var(--card-bg); border: 2px solid var(--border); border-radius: 12px; padding: 20px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: all 0.2s; text-align: left; }
+        .btn-connector:hover { border-color: var(--accent); background: #f0f7ff; }
+        .connector-info { display: flex; align-items: center; gap: 16px; }
+        .connector-icon { width: 44px; height: 44px; border-radius: 10px; background: #e0e7ff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: var(--accent); }
+        .connector-details h4 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+        .connector-details p { font-size: 12px; color: var(--secondary); }
+        .status-pill { background: #dcfce7; color: var(--success); font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 20px; }
+
+        .btn-update { background: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-update:hover { background: #1d4ed8; }
+
+        @media (max-width: 1200px) {
+            .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+            .connectors-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .kpi-grid { grid-template-columns: repeat(1, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAV HEADER -->
+    <header>
+        <div class="logo-title"><i class="bi bi-bar-chart-line-fill"></i> Brand Performance Dashboard</div>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchPage('page1', this)">Front Page: Overview & Metrics</button>
+            <button class="tab-btn" onclick="switchPage('page2', this)">Page 2: Data Connections</button>
+        </div>
+    </header>
+
+    <!-- PAGE 1: OVERVIEW & VISUALS -->
+    <div id="page1" class="page active">
+
+        <!-- Global Filter -->
+        <div class="filter-bar">
+            <span class="filter-label">GLOBAL MONTH FILTER:</span>
+            <select id="global-month-select" onchange="syncGlobalMonth(this.value)"></select>
+        </div>
+
+        <!-- 1. OVERVIEW TOP KEY METRICS (5 KPIs) -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Monthly Media Spend</div>
+                <div class="kpi-value" id="kpi-spend">£0</div>
+                <div class="kpi-badge" id="kpi-spend-mom">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Monthly Site Visits</div>
+                <div class="kpi-value" id="kpi-visits">0</div>
+                <div class="kpi-badge" id="kpi-visits-mom">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">New Subscribers</div>
+                <div class="kpi-value" id="kpi-new-subs">0</div>
+                <div class="kpi-badge" id="kpi-new-subs-mom">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Cost Per Subscriber</div>
+                <div class="kpi-value" id="kpi-cps">£0.00</div>
+                <div class="kpi-badge" id="kpi-cps-mom">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Subscriber Count</div>
+                <div class="kpi-value" id="kpi-total-subs">0</div>
+                <div class="kpi-badge" id="kpi-total-subs-mom">--</div>
+            </div>
+        </div>
+
+        <!-- 2. MONTH-OVER-MONTH SPEND CHART (GOING DOWN THE PAGE) -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-title">Media Spend by Channel (vs Prior Month)</div>
+                <div class="filter-bar" style="margin: 0; padding: 6px 12px;">
+                    <span class="filter-label">Select Month:</span>
+                    <select id="chart1-month-select" onchange="renderChart1()"></select>
+                </div>
+            </div>
+            <div class="chart-box-vertical">
+                <canvas id="chart1Canvas"></canvas>
+            </div>
+            <!-- Month-on-Month Change & % Display Matrix -->
+            <table class="matrix-table" style="margin-top:20px;">
+                <thead>
+                    <tr>
+                        <th>Media Channel</th>
+                        <th>Selected Month Spend (£)</th>
+                        <th>Prior Month Spend (£)</th>
+                        <th>MoM Change (£)</th>
+                        <th>MoM Change (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="chart1-table-body"></tbody>
+            </table>
+        </div>
+
+        <!-- 3. GRID MATRIX / DATA BARS: SPEND, NEW SUBSCRIBERS, COST PER SUB -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-title">Channel Performance Matrix (Spend, New Subscribers & Cost/Sub)</div>
+                <div class="filter-bar" style="margin: 0; padding: 6px 12px;">
+                    <span class="filter-label">Select Month:</span>
+                    <select id="chart2-month-select" onchange="renderMatrix2()"></select>
+                </div>
+            </div>
+
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">Media Channel</th>
+                        <th style="width: 26%;">Spend (£)</th>
+                        <th style="width: 27%;">New Subscribers</th>
+                        <th style="width: 27%;">Cost Per Subscriber (£)</th>
+                    </tr>
+                </thead>
+                <tbody id="matrix2-table-body"></tbody>
+            </table>
+        </div>
+
+        <!-- 4. GRID MATRIX / DATA BARS: TOTAL MEDIA SPEND & PERIOD ALLOCATION -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-title">Period Spend Matrix & Channel Allocation (%)</div>
+                <div class="filter-bar" style="margin: 0; padding: 6px 12px;">
+                    <span class="filter-label">Range:</span>
+                    <input type="month" id="range-start" value="2024-01" min="2024-01" max="2026-06" onchange="renderMatrix3()">
+                    <span class="filter-label">to</span>
+                    <input type="month" id="range-end" value="2026-06" min="2024-01" max="2026-06" onchange="renderMatrix3()">
+                </div>
+            </div>
+
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Media Channel</th>
+                        <th style="width: 35%;">Period Spend (£)</th>
+                        <th style="width: 40%;">% Channel Allocation</th>
+                    </tr>
+                </thead>
+                <tbody id="matrix3-table-body"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- PAGE 2: DATA CONNECTIONS PAGE -->
+    <div id="page2" class="page">
+
+        <!-- Refresh Header -->
+        <div class="filter-bar" style="justify-content: space-between; margin-bottom: 28px;">
+            <button class="btn-update" onclick="updateDataPipeline()"><i class="bi bi-arrow-repeat"></i> Update Data</button>
+            <div>
+                <span class="filter-label">Last Updated Date:</span>
+                <span id="last-updated-time" style="font-weight: 700; color: var(--accent); margin-left: 6px;">2026-07-21 08:30:00 UTC</span>
+            </div>
+        </div>
+
+        <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 16px;">Active Connectors</h2>
+
+        <!-- 4 Data Connector Buttons -->
+        <div class="connectors-grid">
+            <button class="btn-connector" onclick="alert('Opening BigQuery Sales Connection settings...')">
+                <div class="connector-info">
+                    <div class="connector-icon"><i class="bi bi-server"></i></div>
+                    <div class="connector-details">
+                        <h4>Sales Data Connector</h4>
+                        <p>Google BigQuery Database (Sales & Revenue Data)</p>
+                    </div>
+                </div>
+                <span class="status-pill">Connected</span>
+            </button>
+
+            <button class="btn-connector" onclick="alert('Opening Google Analytics Connection settings...')">
+                <div class="connector-info">
+                    <div class="connector-icon" style="background: #fef3c7; color: #d97706;"><i class="bi bi-graph-up-arrow"></i></div>
+                    <div class="connector-details">
+                        <h4>Google Analytics Connector</h4>
+                        <p>GA4 API (Traffic & Monthly Site Visits)</p>
+                    </div>
+                </div>
+                <span class="status-pill">Connected</span>
+            </button>
+
+            <button class="btn-connector" onclick="alert('Opening Meta Advertising Connection settings...')">
+                <div class="connector-info">
+                    <div class="connector-icon" style="background: #e0f2fe; color: #0284c7;"><i class="bi bi-meta"></i></div>
+                    <div class="connector-details">
+                        <h4>Meta Advertising Data Connector</h4>
+                        <p>Meta Graph API (Facebook & Instagram Ads)</p>
+                    </div>
+                </div>
+                <span class="status-pill">Connected</span>
+            </button>
+
+            <button class="btn-connector" onclick="alert('Opening The Trade Desk settings...')">
+                <div class="connector-info">
+                    <div class="connector-icon" style="background: #f3e8ff; color: #7e22ce;"><i class="bi bi-tv"></i></div>
+                    <div class="connector-details">
+                        <h4>The Trade Desk & Input Data Connector</h4>
+                        <p>TTD API, Display, VOD, TV & Manual Overrides</p>
+                    </div>
+                </div>
+                <span class="status-pill">Connected</span>
+            </button>
+        </div>
+
+        <!-- Connection Pipeline Visual Table -->
+        <div class="dashboard-card">
+            <div class="card-title" style="margin-bottom: 16px;">Connector Health & Update Logs</div>
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Connector Source</th>
+                        <th>API Protocol</th>
+                        <th>Sync Frequency</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>Sales Data (BigQuery)</b></td>
+                        <td>Google Cloud BigQuery API</td>
+                        <td>Real-Time Streaming</td>
+                        <td><span style="color: var(--success); font-weight: 700;"><i class="bi bi-check-circle-fill"></i> Operational</span></td>
+                    </tr>
+                    <tr>
+                        <td><b>Google Analytics</b></td>
+                        <td>GA4 Data API v1</td>
+                        <td>Daily Automated</td>
+                        <td><span style="color: var(--success); font-weight: 700;"><i class="bi bi-check-circle-fill"></i> Operational</span></td>
+                    </tr>
+                    <tr>
+                        <td><b>Meta Advertising Data</b></td>
+                        <td>Graph API v19.0</td>
+                        <td>Daily Automated</td>
+                        <td><span style="color: var(--success); font-weight: 700;"><i class="bi bi-check-circle-fill"></i> Operational</span></td>
+                    </tr>
+                    <tr>
+                        <td><b>The Trade Desk & Input Data</b></td>
+                        <td>Provisioning API / CSV Input</td>
+                        <td>Daily / Monthly Manual</td>
+                        <td><span style="color: var(--success); font-weight: 700;"><i class="bi bi-check-circle-fill"></i> Operational</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- LOGIC AND DATA ENGINE -->
+    <script>
+        const channelNames = ['Brand Search', 'Generic Search', 'Meta', 'Display', 'VOD', 'YouTube', 'TV'];
+        const channelColors = {
+            'Brand Search': '#2563eb',
+            'Generic Search': '#3b82f6',
+            'Meta': '#06b6d4',
+            'Display': '#10b981',
+            'VOD': '#8b5cf6',
+            'YouTube': '#f59e0b',
+            'TV': '#ec4899'
+        };
+
+        const months = [];
+        const dataset = {};
+
+        // Generate dynamic dataset covering Jan 2024 to Jun 2026
+        let year = 2024, month = 1;
+        while (year < 2026 || (year === 2026 && month <= 6)) {
+            const mKey = `${year}-${String(month).padStart(2, '0')}`;
+            months.push(mKey);
+
+            let baseSpend = 125000 + (months.length * 1150);
+            dataset[mKey] = {
+                siteVisits: Math.round(250000 + (months.length * 3400) + (Math.random() * 6000)),
+                newSubscribers: Math.round(3100 + (months.length * 58) + (Math.random() * 140)),
+                totalSubscribers: Math.round(70000 + (months.length * 1450)),
+                channelSpend: {
+                    'Brand Search': Math.round(baseSpend * 0.12),
+                    'Generic Search': Math.round(baseSpend * 0.22),
+                    'Meta': Math.round(baseSpend * 0.25),
+                    'Display': Math.round(baseSpend * 0.08),
+                    'VOD': Math.round(baseSpend * 0.10),
+                    'YouTube': Math.round(baseSpend * 0.12),
+                    'TV': Math.round(baseSpend * 0.11)
+                }
+            };
+
+            month++;
+            if (month > 12) { month = 1; year++; }
+        }
+
+        function populateDropdowns() {
+            const dropdownIds = ['global-month-select', 'chart1-month-select', 'chart2-month-select'];
+            dropdownIds.forEach(id => {
+                const select = document.getElementById(id);
+                select.innerHTML = '';
+                months.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m;
+                    opt.textContent = m;
+                    select.appendChild(opt);
+                });
+                select.value = '2026-06';
+            });
+        }
+
+        function switchPage(pageId, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function syncGlobalMonth(selectedMonth) {
+            document.getElementById('chart1-month-select').value = selectedMonth;
+            document.getElementById('chart2-month-select').value = selectedMonth;
+            updateKPIs(selectedMonth);
+            renderChart1();
+            renderMatrix2();
+        }
+
+        // 1. UPDATE TOP KPI OVERVIEW CARDS
+        function updateKPIs(selectedMonth) {
+            const idx = months.indexOf(selectedMonth);
+            const prevMonth = idx > 0 ? months[idx - 1] : null;
+
+            const curr = dataset[selectedMonth];
+            const prev = prevMonth ? dataset[prevMonth] : null;
+
+            const currSpend = Object.values(curr.channelSpend).reduce((a, b) => a + b, 0);
+            const prevSpend = prev ? Object.values(prev.channelSpend).reduce((a, b) => a + b, 0) : null;
+
+            const currCPS = curr.newSubscribers > 0 ? (currSpend / curr.newSubscribers) : 0;
+            const prevCPS = (prev && prev.newSubscribers > 0) ? (prevSpend / prev.newSubscribers) : null;
+
+            document.getElementById('kpi-spend').textContent = `£${currSpend.toLocaleString()}`;
+            document.getElementById('kpi-visits').textContent = curr.siteVisits.toLocaleString();
+            document.getElementById('kpi-new-subs').textContent = curr.newSubscribers.toLocaleString();
+            document.getElementById('kpi-cps').textContent = `£${currCPS.toFixed(2)}`;
+            document.getElementById('kpi-total-subs').textContent = curr.totalSubscribers.toLocaleString();
+
+            renderBadge('kpi-spend-mom', currSpend, prevSpend, '£');
+            renderBadge('kpi-visits-mom', curr.siteVisits, prev ? prev.siteVisits : null, '');
+            renderBadge('kpi-new-subs-mom', curr.newSubscribers, prev ? prev.newSubscribers : null, '');
+            renderBadge('kpi-cps-mom', currCPS, prevCPS, '£', true);
+            renderBadge('kpi-total-subs-mom', curr.totalSubscribers, prev ? prev.totalSubscribers : null, '');
+        }
+
+        function renderBadge(id, current, previous, prefix = '', isCost = false) {
+            const badge = document.getElementById(id);
+            if (!previous) {
+                badge.textContent = 'No baseline data';
+                badge.className = 'kpi-badge';
+                return;
+            }
+            const diff = current - previous;
+            const pct = ((diff / previous) * 100).toFixed(1);
+            const isPositive = diff >= 0;
+
+            let icon = isPositive ? '▲ +' : '▼ ';
+            badge.textContent = `${icon}${pct}% vs last month`;
+
+            let isGood = isCost ? !isPositive : isPositive;
+            badge.className = `kpi-badge ${isGood ? 'up' : 'down'}`;
+        }
+
+        // 2. CHART 1: HORIZONTAL BAR CHART (GOING DOWN THE PAGE)
+        let chart1Instance = null;
+        function renderChart1() {
+            const selectedMonth = document.getElementById('chart1-month-select').value;
+            const idx = months.indexOf(selectedMonth);
+            const prevMonth = idx > 0 ? months[idx - 1] : null;
+
+            const currSpend = dataset[selectedMonth].channelSpend;
+            const prevSpend = prevMonth ? dataset[prevMonth].channelSpend : null;
+
+            const currData = channelNames.map(c => currSpend[c]);
+            const prevData = prevMonth ? channelNames.map(c => prevSpend[c]) : channelNames.map(() => 0);
+
+            if (chart1Instance) chart1Instance.destroy();
+            const ctx = document.getElementById('chart1Canvas').getContext('2d');
+
+            // indexAxis: 'y' makes the columns go horizontally down the page
+            chart1Instance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: channelNames,
+                    datasets: [
+                        { label: `${selectedMonth} Spend (£)`, data: currData, backgroundColor: '#2563eb' },
+                        { label: `${prevMonth || 'N/A'} Spend (£)`, data: prevData, backgroundColor: '#cbd5e1' }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: { callbacks: { label: c => `${c.dataset.label}: £${c.raw.toLocaleString()}` } }
+                    },
+                    scales: { x: { ticks: { callback: v => `£${v / 1000}k` } } }
+                }
+            });
+
+            // Table Breakdown for MoM Change
+            const tbody = document.getElementById('chart1-table-body');
+            tbody.innerHTML = '';
+            channelNames.forEach(c => {
+                const cur = currSpend[c];
+                const prv = prevSpend ? prevSpend[c] : 0;
+                const diff = cur - prv;
+                const pct = prv > 0 ? ((diff / prv) * 100).toFixed(1) : '0.0';
+                const isUp = diff >= 0;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b style="color: ${channelColors[c]}">● ${c}</b></td>
+                    <td>£${cur.toLocaleString()}</td>
+                    <td>${prevMonth ? '£' + prv.toLocaleString() : 'N/A'}</td>
+                    <td style="color: ${isUp ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">
+                        ${isUp ? '+£' + diff.toLocaleString() : '-£' + Math.abs(diff).toLocaleString()}
+                    </td>
+                    <td style="color: ${isUp ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">
+                        ${isUp ? '+' + pct + '%' : pct + '%'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 3. MATRIX 2: DATA BARS MATRIX FOR ACQUISITION & COST PER SUB
+        function renderMatrix2() {
+            const selectedMonth = document.getElementById('chart2-month-select').value;
+            const data = dataset[selectedMonth];
+            const totalSpend = Object.values(data.channelSpend).reduce((a, b) => a + b, 0);
+
+            const spendArr = channelNames.map(c => data.channelSpend[c]);
+            const newSubArr = channelNames.map(c => Math.round(data.newSubscribers * (data.channelSpend[c] / totalSpend)));
+            const cpsArr = channelNames.map((c, i) => newSubArr[i] > 0 ? (spendArr[i] / newSubArr[i]) : 0);
+
+            const maxSpend = Math.max(...spendArr);
+            const maxSubs = Math.max(...newSubArr);
+            const maxCPS = Math.max(...cpsArr);
+
+            const tbody = document.getElementById('matrix2-table-body');
+            tbody.innerHTML = '';
+
+            channelNames.forEach((c, i) => {
+                const sp = spendArr[i];
+                const sub = newSubArr[i];
+                const cps = cpsArr[i];
+
+                const spPct = (sp / maxSpend) * 100;
+                const subPct = (sub / maxSubs) * 100;
+                const cpsPct = (cps / maxCPS) * 100;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b style="color: ${channelColors[c]}">● ${c}</b></td>
+                    <td>
+                        <div><b>£${sp.toLocaleString()}</b></div>
+                        <div class="bar-container">
+                            <div class="data-bar" style="width: ${spPct}%; background-color: #2563eb;"></div>
+                        </div>
+                    </td>
+                    <td>
+                        <div><b>${sub.toLocaleString()}</b></div>
+                        <div class="bar-container">
+                            <div class="data-bar" style="width: ${subPct}%; background-color: #10b981;"></div>
+                        </div>
+                    </td>
+                    <td>
+                        <div><b>£${cps.toFixed(2)}</b></div>
+                        <div class="bar-container">
+                            <div class="data-bar" style="width: ${cpsPct}%; background-color: #f59e0b;"></div>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 4. MATRIX 3: TOTAL MEDIA SPEND AND PERIOD % CHANNEL ALLOCATION MATRIX
+        function renderMatrix3() {
+            const start = document.getElementById('range-start').value;
+            const end = document.getElementById('range-end').value;
+
+            let periodSpend = {};
+            channelNames.forEach(c => periodSpend[c] = 0);
+            let grandTotal = 0;
+
+            months.forEach(m => {
+                if (m >= start && m <= end) {
+                    channelNames.forEach(c => {
+                        periodSpend[c] += dataset[m].channelSpend[c];
+                        grandTotal += dataset[m].channelSpend[c];
+                    });
+                }
+            });
+
+            const maxChannelSpend = Math.max(...Object.values(periodSpend));
+            const tbody = document.getElementById('matrix3-table-body');
+            tbody.innerHTML = '';
+
+            channelNames.forEach(c => {
+                const sp = periodSpend[c];
+                const pct = grandTotal > 0 ? ((sp / grandTotal) * 100).toFixed(1) : '0';
+                const barWidth = maxChannelSpend > 0 ? (sp / maxChannelSpend) * 100 : 0;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b style="color: ${channelColors[c]}">● ${c}</b></td>
+                    <td>
+                        <div><b>£${sp.toLocaleString()}</b></div>
+                        <div class="bar-container">
+                            <div class="data-bar" style="width: ${barWidth}%; background-color: ${channelColors[c]};"></div>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--primary);">${pct}%</div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Summary Row
+            const totalRow = document.createElement('tr');
+            totalRow.style.background = '#f1f5f9';
+            totalRow.innerHTML = `
+                <td><b>TOTAL MEDIA SPEND</b></td>
+                <td><b style="font-size: 16px;">£${grandTotal.toLocaleString()}</b></td>
+                <td><b style="font-size: 16px;">100.0%</b></td>
+            `;
+            tbody.appendChild(totalRow);
+        }
+
+        function updateDataPipeline() {
+            const now = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+            document.getElementById('last-updated-time').textContent = now;
+            alert('BigQuery, GA4, Meta & TTD connections refreshed successfully!');
+        }
+
+        // Initialize state
+        populateDropdowns();
+        syncGlobalMonth('2026-06');
+        renderMatrix3();
+    </script>
+</body>
+</html>
