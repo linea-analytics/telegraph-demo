@@ -14,9 +14,9 @@
             --card-bg: #ffffff;
             --primary: #0f172a;
             --secondary: #64748b;
-            --accent: #0d9488;
-            --accent-light: #f0fdfa;
-            --accent-dark: #0f766e;
+            --accent: #21caab;
+            --accent-light: #ecfdf9;
+            --accent-dark: #1aa890;
             --border: #e2e8f0;
             --success: #16a34a;
             --danger: #dc2626;
@@ -67,6 +67,8 @@
         .chart-box-vertical { position: relative; height: 420px; width: 100%; }
 
         /* Matrix Tables & Data Bars */
+        .table-scroll { width: 100%; overflow-x: auto; }
+        .table-scroll .matrix-table { margin-top: 0; }
         .matrix-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
         .matrix-table th, .matrix-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
         .matrix-table th { background: #f1f5f9; font-weight: 700; color: var(--secondary); }
@@ -107,9 +109,8 @@
             .card-header { flex-direction: column; align-items: flex-start; }
             .filter-bar { flex-wrap: wrap; }
 
-            /* Wide tables scroll inside their card instead of blowing out the page */
-            .dashboard-card { overflow-x: auto; }
-            .matrix-table { min-width: 560px; }
+            /* Only the table scrolls horizontally, not the whole card */
+            .table-scroll .matrix-table { min-width: 560px; }
 
             .chart-box-vertical { height: 320px; }
         }
@@ -181,18 +182,20 @@
                 <canvas id="chart1Canvas"></canvas>
             </div>
             <!-- Month-on-Month Change & % Display Matrix -->
-            <table class="matrix-table" style="margin-top:20px;">
-                <thead>
-                    <tr>
-                        <th>Media Channel</th>
-                        <th>Selected Month Spend (£)</th>
-                        <th>Prior Month Spend (£)</th>
-                        <th>MoM Change (£)</th>
-                        <th>MoM Change (%)</th>
-                    </tr>
-                </thead>
-                <tbody id="chart1-table-body"></tbody>
-            </table>
+            <div class="table-scroll" style="margin-top:20px;">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th>Media Channel</th>
+                            <th>Selected Month Spend (£)</th>
+                            <th>Prior Month Spend (£)</th>
+                            <th>MoM Change (£)</th>
+                            <th>MoM Change (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="chart1-table-body"></tbody>
+                </table>
+            </div>
         </div>
 
         <!-- 3. GRID MATRIX / DATA BARS: SPEND, NEW SUBSCRIBERS, COST PER SUB -->
@@ -205,17 +208,19 @@
                 </div>
             </div>
 
-            <table class="matrix-table">
-                <thead>
-                    <tr>
-                        <th style="width: 20%;">Media Channel</th>
-                        <th style="width: 26%;">Spend (£)</th>
-                        <th style="width: 27%;">New Subscribers</th>
-                        <th style="width: 27%;">Cost Per Subscriber (£)</th>
-                    </tr>
-                </thead>
-                <tbody id="matrix2-table-body"></tbody>
-            </table>
+            <div class="table-scroll">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 20%;">Media Channel</th>
+                            <th style="width: 26%;">Spend (£)</th>
+                            <th style="width: 27%;">New Subscribers</th>
+                            <th style="width: 27%;">Cost Per Subscriber (£)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrix2-table-body"></tbody>
+                </table>
+            </div>
         </div>
 
         <!-- 4. GRID MATRIX / DATA BARS: TOTAL MEDIA SPEND & PERIOD ALLOCATION -->
@@ -230,16 +235,18 @@
                 </div>
             </div>
 
-            <table class="matrix-table">
-                <thead>
-                    <tr>
-                        <th style="width: 25%;">Media Channel</th>
-                        <th style="width: 35%;">Period Spend (£)</th>
-                        <th style="width: 40%;">% Channel Allocation</th>
-                    </tr>
-                </thead>
-                <tbody id="matrix3-table-body"></tbody>
-            </table>
+            <div class="table-scroll">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">Media Channel</th>
+                            <th style="width: 35%;">Period Spend (£)</th>
+                            <th style="width: 40%;">% Channel Allocation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrix3-table-body"></tbody>
+                </table>
+            </div>
         </div>
 
     </div>
@@ -308,6 +315,7 @@
         <!-- Connection Pipeline Visual Table -->
         <div class="dashboard-card">
             <div class="card-title" style="margin-bottom: 16px;">Connector Health & Update Logs</div>
+            <div class="table-scroll">
             <table class="matrix-table">
                 <thead>
                     <tr>
@@ -344,6 +352,7 @@
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
 
     </div>
@@ -487,7 +496,7 @@
                 data: {
                     labels: channelNames,
                     datasets: [
-                        { label: `${selectedMonth} Spend (£)`, data: currData, backgroundColor: '#0d9488' },
+                        { label: `${selectedMonth} Spend (£)`, data: currData, backgroundColor: '#21caab' },
                         { label: `${prevMonth || 'N/A'} Spend (£)`, data: prevData, backgroundColor: '#cbd5e1' }
                     ]
                 },
@@ -560,7 +569,7 @@
                     <td>
                         <div><b>£${sp.toLocaleString()}</b></div>
                         <div class="bar-container">
-                            <div class="data-bar" style="width: ${spPct}%; background-color: #0d9488;"></div>
+                            <div class="data-bar" style="width: ${spPct}%; background-color: #21caab;"></div>
                         </div>
                     </td>
                     <td>
