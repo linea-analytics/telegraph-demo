@@ -8,6 +8,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Driver.js guided tour (vendored locally) -->
+    <link rel="stylesheet" href="vendor/driver.css">
+    <script src="vendor/driver.js.iife.js"></script>
     <style>
         :root {
             --bg-color: #f8fafc;
@@ -38,9 +41,14 @@
         header { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 16px 24px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
         .logo-title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--primary); }
         .logo-title i { color: var(--accent); font-size: 22px; }
+        .header-actions { display: flex; align-items: center; gap: 12px; }
         .nav-tabs { display: flex; gap: 8px; }
         .tab-btn { padding: 10px 20px; font-size: 14px; font-weight: 600; border: none; background: none; color: var(--secondary); border-radius: 8px; cursor: pointer; transition: all 0.2s; }
         .tab-btn.active { background: var(--accent); color: white; }
+
+        /* Guided-tour launcher */
+        .tour-btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; font-size: 14px; font-weight: 600; color: var(--accent); background: var(--accent-light); border: 1px solid var(--accent); border-radius: 8px; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+        .tour-btn:hover { background: var(--accent); color: #fff; }
 
         /* Page Layouts */
         .page { display: none; }
@@ -100,8 +108,10 @@
             /* Stack the header and let the nav tabs go full-width */
             header { flex-direction: column; align-items: stretch; gap: 14px; }
             .logo-title { justify-content: center; font-size: 18px; }
+            .header-actions { flex-direction: column; align-items: stretch; gap: 10px; }
             .nav-tabs { flex-direction: column; }
             .tab-btn { width: 100%; text-align: center; }
+            .tour-btn { width: 100%; justify-content: center; }
 
             .kpi-grid { grid-template-columns: repeat(1, 1fr); }
 
@@ -123,11 +133,14 @@
 <body>
 
     <!-- NAV HEADER -->
-    <header>
+    <header id="app-header">
         <div class="logo-title"><i class="bi bi-bar-chart-line-fill"></i> Brand Performance Dashboard</div>
-        <div class="nav-tabs">
-            <button class="tab-btn active" onclick="switchPage('page1', this)">Front Page: Overview & Metrics</button>
-            <button class="tab-btn" onclick="switchPage('page2', this)">Page 2: Data Connections</button>
+        <div class="header-actions">
+            <div class="nav-tabs">
+                <button class="tab-btn active" data-page="page1" onclick="switchPage('page1', this)">Front Page: Overview & Metrics</button>
+                <button class="tab-btn" id="tab-connections" data-page="page2" onclick="switchPage('page2', this)">Page 2: Data Connections</button>
+            </div>
+            <button class="tour-btn" id="tour-btn"><i class="bi bi-play-circle"></i> Take a tour</button>
         </div>
     </header>
 
@@ -170,7 +183,7 @@
         </div>
 
         <!-- 2. MONTH-OVER-MONTH SPEND CHART (GOING DOWN THE PAGE) -->
-        <div class="dashboard-card">
+        <div class="dashboard-card" id="card-spend-chart">
             <div class="card-header">
                 <div class="card-title">Media Spend by Channel (vs Prior Month)</div>
                 <div class="filter-bar" style="margin: 0; padding: 6px 12px;">
@@ -199,7 +212,7 @@
         </div>
 
         <!-- 3. GRID MATRIX / DATA BARS: SPEND, NEW SUBSCRIBERS, COST PER SUB -->
-        <div class="dashboard-card">
+        <div class="dashboard-card" id="card-perf-matrix">
             <div class="card-header">
                 <div class="card-title">Channel Performance Matrix (Spend, New Subscribers & Cost/Sub)</div>
                 <div class="filter-bar" style="margin: 0; padding: 6px 12px;">
@@ -224,7 +237,7 @@
         </div>
 
         <!-- 4. GRID MATRIX / DATA BARS: TOTAL MEDIA SPEND & PERIOD ALLOCATION -->
-        <div class="dashboard-card">
+        <div class="dashboard-card" id="card-period-matrix">
             <div class="card-header">
                 <div class="card-title">Period Spend Matrix & Channel Allocation (%)</div>
                 <div class="filter-bar" style="margin: 0; padding: 6px 12px;">
@@ -653,6 +666,146 @@
         populateDropdowns();
         syncGlobalMonth('2026-06');
         renderMatrix3();
+    </script>
+
+    <!-- ------------------------------------------------------------------ -->
+    <!-- GUIDED PRODUCT TOUR (driver.js) — isolated so it runs even if the   -->
+    <!-- dashboard's chart library fails to load.                            -->
+    <!-- ------------------------------------------------------------------ -->
+    <script>
+        // Activate a page without needing the clicked button (used by the tour)
+        function goToPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            const tab = document.querySelector(`.tab-btn[data-page="${pageId}"]`);
+            if (tab) tab.classList.add('active');
+        }
+
+        const driver = window.driver.js.driver;
+
+        const tourSteps = [
+            {
+                element: '#app-header',
+                popover: {
+                    title: '👋 Welcome to your Brand Performance Dashboard',
+                    description: 'A quick tour of the key areas. Use <b>Next</b> / <b>Back</b> to move around, or press <b>Esc</b> to exit — you can relaunch it anytime from “Take a tour”.',
+                    side: 'bottom', align: 'center'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '.nav-tabs',
+                popover: {
+                    title: 'Two views',
+                    description: 'Switch between the <b>Overview &amp; Metrics</b> front page and the <b>Data Connections</b> page.',
+                    side: 'bottom', align: 'end'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '#global-month-select',
+                popover: {
+                    title: 'Global month filter',
+                    description: 'Pick a reporting month — every KPI and chart on this page updates instantly.',
+                    side: 'bottom', align: 'start'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '.kpi-grid',
+                popover: {
+                    title: 'Headline KPIs',
+                    description: 'Spend, site visits, new subscribers, cost per subscriber and total subscribers — each with its month-over-month change.',
+                    side: 'bottom', align: 'center'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '#card-spend-chart',
+                popover: {
+                    title: 'Spend by channel',
+                    description: 'Compare each channel’s spend against the prior month, with the exact £ and % change broken out in the table below.',
+                    side: 'top', align: 'center'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '#card-perf-matrix',
+                popover: {
+                    title: 'Channel performance',
+                    description: 'Spend, new subscribers and cost-per-subscriber side by side, with data bars for at-a-glance comparison.',
+                    side: 'top', align: 'center'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '#card-period-matrix',
+                popover: {
+                    title: 'Period spend & allocation',
+                    description: 'Choose any date range to see total spend per channel and how the budget is allocated across the mix.',
+                    side: 'top', align: 'center'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '#tab-connections',
+                popover: {
+                    title: 'Where the data comes from',
+                    description: 'Let’s take a look at the live data connections powering this dashboard.',
+                    side: 'bottom', align: 'end'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            },
+            {
+                element: '.connectors-grid',
+                popover: {
+                    title: 'Live connectors',
+                    description: 'BigQuery, Google Analytics, Meta and The Trade Desk feed the dashboard automatically.',
+                    side: 'top', align: 'center'
+                },
+                onHighlightStarted: () => goToPage('page2')
+            },
+            {
+                element: '.btn-update',
+                popover: {
+                    title: 'Refresh on demand',
+                    description: 'Trigger a manual refresh anytime — the timestamp alongside shows how fresh your numbers are.',
+                    side: 'bottom', align: 'start'
+                },
+                onHighlightStarted: () => goToPage('page2')
+            },
+            {
+                popover: {
+                    title: '🎉 You’re all set',
+                    description: 'That’s the tour. Explore the month filter and date ranges to slice the data your way — and relaunch this walkthrough anytime from “Take a tour”.'
+                },
+                onHighlightStarted: () => goToPage('page1')
+            }
+        ];
+
+        const tourDriver = driver({
+            showProgress: true,
+            allowClose: true,
+            nextBtnText: 'Next →',
+            prevBtnText: '← Back',
+            doneBtnText: 'Done',
+            steps: tourSteps,
+            onDestroyed: () => goToPage('page1')
+        });
+
+        function startTour() {
+            goToPage('page1');
+            tourDriver.drive();
+        }
+
+        document.getElementById('tour-btn').addEventListener('click', startTour);
+
+        // Auto-launch once per browser so first-time visitors see the walkthrough
+        if (!localStorage.getItem('bpd_tour_seen')) {
+            localStorage.setItem('bpd_tour_seen', '1');
+            setTimeout(startTour, 700);
+        }
     </script>
 </body>
 </html>
